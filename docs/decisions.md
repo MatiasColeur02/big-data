@@ -474,6 +474,70 @@ no cubre el panel de Secrets, la subida del bundle ni el `git clone`.
 
 ---
 
+## D23 · Mart `tickets_by_org_date`: grano con **severidad**, "crítico" = `critical`
+
+Grano `(org_id, ticket_date, severity)`, el que pide §7.3, con `ticket_date = created_at`. Columnas:
+`tickets`, `sla_breaches`, `sla_breach_rate`, `open_tickets`, `csat_avg` y `csat_responses`.
+
+**"Crítico" es solo `severity = 'critical'`** (56 de 1.000 tickets), no `critical + high`: la
+consigna usa el nombre de la severidad y sumar `high` (204) cambiaría la pregunta. El mart guarda las
+cuatro severidades, así que la otra lectura es un filtro distinto, no un reproceso.
+
+**La tasa de SLA breach se calcula sobre todos los tickets del grupo** y se guarda junto con los
+conteos (`sla_breaches`, `tickets`): al agregar varios días hay que sumar los conteos y dividir,
+nunca promediar tasas.
+
+**Ventana de 30 días:** se filtra en la consulta contra `as_of_date` (D15), no se materializa. Con
+`as_of_date = 2025-08-31` va del 02/08 al 31/08: 17 tickets críticos.
+
+**Medido:** 984 filas, suma de `tickets` = 1.000 (ninguno se pierde).
+
+---
+
+## D24 · Revenue en USD: **cada componente se convierte**, neto = `(subtotal − credits + taxes) × fx`
+
+Silver `billing_monthly` convierte `subtotal`, `credits` y `taxes` a USD por separado, con el tipo
+de cambio ya corregido (D7), y calcula `net_usd`. Gold `revenue_by_org_month` suma por `(org_id, month)`
+y publica `revenue_usd`, `credits_usd`, `taxes_usd`, `net_revenue_usd`, `fx_applied`,
+`currency_original` y `fx_usd_forced`.
+
+**Por qué en Silver y no en Gold:** la conversión es conformar una unidad, no agregar. Si se hiciera en
+Gold, cualquier otro consumidor de Silver tendría que repetir la regla del FX.
+
+**`credits` nulo vale 0** (supuesto 2 de `plan_inicial.md`, 137 de 240 facturas). Se conserva el
+original en `credits_raw` y no lleva flag: marcar el 57 % de las filas no informa nada.
+
+**Medido:** 240 filas (80 orgs × 3 meses), 160 con `fx_usd_forced`, neto total 164.293,06 USD.
+
+---
+
+## D25 · Mart `genai_tokens_by_org_date`: **solo días con tokens medidos**
+
+Grano `(org_id, usage_date)` desde `usage_daily_features` (D21), filtrando `service = 'genai'` y
+`genai_tokens` no nulo. "Cuando existan" (§7.4) se lee literal: los eventos v1 (antes del 18/07) no
+traen tokens (D5), y publicar esos días con tokens nulos o en cero mezclaría "no medido" con "cero" (D19).
+
+`genai_cost_usd` es el `daily_cost_usd` de genai: el dataset no trae un precio por token, así que el
+"costo estimado" es el costo facturado del servicio. `cost_per_1k_tokens_usd` queda nulo si los tokens son 0.
+
+**Medido:** 848 filas desde el 18/07, 2.558.359 tokens.
+
+---
+
+## D26 · Tickets en Silver: **CSAT fuera de [1, 5] se anula y se marca**, no va a Quarantine
+
+Misma regla que `nps_score` (D7): `csat` fuera de `quality.csat_valid_range` queda nulo, con
+`csat_out_of_range` en `dq_flags` y el valor original en `csat_raw` (40 tickets: 0.0×11, 6.0×28, 7.0×1).
+
+**Por qué no bloquea:** el ticket existe y su severidad y su SLA son válidos. Mandarlo a Quarantine
+bajaría los conteos y la tasa de SLA breach de P3 por un campo que P3 no usa. `csat_avg` promedia solo
+respuestas válidas y `csat_responses` dice cuántas son.
+
+Además: `severity` y `category` se normalizan como las dimensiones, `resolved_at` nulo es un ticket
+abierto (`is_open`, D8) y `resolution_days` queda nulo.
+
+---
+
 ## Hallazgos del perfilado
 
 47.312 filas, 12,6 MB, 60 días (03/07 → 31/08/2025). Detalle completo en `evidence/profiling_landing.md`.

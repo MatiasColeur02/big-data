@@ -8,6 +8,7 @@
    `event_date`, un archivo por fecha (es donde se compacta Bronze, D13).
 4. Control `bronze[d] = silver[d] + quarantine[d]` para cada fecha (O4). Si no cierra, el job falla.
 5. Features diarias → `silver/usage_daily_features`, particionado por `usage_date` (D21).
+6. Maestros de FinOps y Soporte → `silver/billing_monthly` y `silver/support_tickets` (D24, D26).
 
 Escribe con overwrite dinámico por partición (D10) y recalcula todas las fechas: re-ejecutarlo
 deja el mismo resultado (O6).
@@ -30,6 +31,7 @@ from src.quality.events import BalanceError, check_balance, read_quarantine, val
 from src.silver.conform_events import conform, enrich
 from src.silver.dims import dim_path, write_dims
 from src.silver.features import GRAIN, daily_features
+from src.silver.masters import write_masters
 
 log = logging.getLogger("pipeline")
 
@@ -69,6 +71,7 @@ def run(cfg: Config, spark: SparkSession | None = None) -> dict:
             .write.mode("overwrite").partitionBy("usage_date").parquet(features_path(cfg))
         )
         features = spark.read.parquet(features_path(cfg))
+        masters = write_masters(spark, cfg)
 
         stats = silver.agg(
             F.count("*").alias("rows"),
@@ -88,6 +91,7 @@ def run(cfg: Config, spark: SparkSession | None = None) -> dict:
             "quality": {k: quality[k] for k in ("bronze", "valid", "quarantine", "blocked_by_rule", "flagged_by_rule")},
             "usage_events": {**stats, **_files(events_path(cfg))},
             "usage_daily_features": {**fstats, **_files(features_path(cfg))},
+            "masters": masters,
             "unbalanced_dates": unbalanced,
         }
         job.update(rows_read=quality["bronze"], rows_written=stats["rows"], rows_rejected=quality["quarantine"],
@@ -99,6 +103,7 @@ def run(cfg: Config, spark: SparkSession | None = None) -> dict:
                  report["usage_events"]["files"])
         log.info("  usage_daily_features: %d filas (%d claves), costo total %.2f USD, requests no medidos=%d",
                  fstats["rows"], fstats["grain_keys"], fstats["total_cost_usd"], fstats["requests_not_measured"])
+        log.info("  maestros: %s", masters)
         log.info("  balance bronze = silver + quarantine: %d fechas sin cerrar", len(unbalanced))
     return report
 

@@ -14,6 +14,11 @@ Eventos (Bronze → Silver):
 Billing:
 
 | `fx_usd_forced`       | CORRIGE         | `currency = 'USD'` con `exchange_rate_to_usd != 1`               |
+| `credits_null`        | CORRIGE         | `credits` nulo: se interpreta como 0 (D8, sin flag: es el 57 %)   |
+
+Tickets:
+
+| `csat_out_of_range`   | MARCA y anula   | `csat` no nulo fuera de `quality.csat_valid_range` ([1, 5])      |
 
 Una fila bloqueada entra a Quarantine con una sola regla, la primera en el orden de la tabla
 (D16). Las marcas se acumulan en `dq_flags`. El valor original de lo que se corrige o imputa se
@@ -45,7 +50,11 @@ EVENT_RULES = (
     Rule("unit_imputed", FLAG, "unit no nula cuando hay value; se imputa según la métrica"),
     Rule("value_null", FLAG, "value nulo: se conserva sin imputar y se cuenta aparte"),
 )
-BILLING_RULES = (Rule("fx_usd_forced", FIX, "currency = 'USD' implica exchange_rate_to_usd = 1"),)
+BILLING_RULES = (
+    Rule("fx_usd_forced", FIX, "currency = 'USD' implica exchange_rate_to_usd = 1"),
+    Rule("credits_null", FIX, "credits nulo se interpreta como 0"),
+)
+TICKET_RULES = (Rule("csat_out_of_range", FLAG, "csat en [1, 5]; si no, se anula y se marca"),)
 BLOCKING_EVENT_RULES = [r.id for r in EVENT_RULES if r.action == BLOCK]
 
 # D7: la unidad se deduce de la métrica sin una sola excepción en los 43.200 eventos.
@@ -100,11 +109,27 @@ def apply_event_rules(bronze: DataFrame, cost_min: float) -> tuple[DataFrame, Da
 
 
 def apply_billing_rules(billing: DataFrame) -> DataFrame:
-    """D7: una factura en USD tiene tipo de cambio 1 por definición. Conserva el original."""
+    """D7: una factura en USD tiene tipo de cambio 1 por definición. D8: `credits` nulo vale 0.
+    Conserva los originales en `exchange_rate_raw` y `credits_raw`."""
     # La condición se evalúa sobre el valor original: después de corregirlo siempre vale 1.
     usd_wrong = (F.col("currency") == "USD") & (F.col("exchange_rate_raw") != 1.0)
-    return (
+    out = (
         billing.withColumn("exchange_rate_raw", F.col("exchange_rate_to_usd"))
         .withColumn("dq_flags", F.filter(F.array(F.when(usd_wrong, F.lit("fx_usd_forced"))), lambda x: x.isNotNull()))
         .withColumn("exchange_rate_to_usd", F.when(usd_wrong, F.lit(1.0)).otherwise(F.col("exchange_rate_raw")))
+    )
+    if "credits" in billing.columns:
+        out = out.withColumn("credits_raw", F.col("credits")).withColumn("credits", F.coalesce("credits", F.lit(0.0)))
+    return out
+
+
+def apply_ticket_rules(tickets: DataFrame, csat_range: tuple[float, float]) -> DataFrame:
+    """D7/D26: `csat` fuera de rango se anula y se marca (como `nps_score`, D7); el original queda en
+    `csat_raw`. Un ticket nunca se bloquea por el CSAT: el conteo y el SLA siguen siendo válidos."""
+    low, high = csat_range
+    out_of_range = F.col("csat_raw").isNotNull() & ~F.col("csat_raw").between(low, high)
+    return (
+        tickets.withColumn("csat_raw", F.col("csat"))
+        .withColumn("dq_flags", F.filter(F.array(F.when(out_of_range, F.lit("csat_out_of_range"))), lambda x: x.isNotNull()))
+        .withColumn("csat", F.when(out_of_range, F.lit(None).cast("double")).otherwise(F.col("csat_raw")))
     )

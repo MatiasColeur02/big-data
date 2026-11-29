@@ -1,4 +1,4 @@
-"""Job de Gold: Silver → marts FinOps + anomalías (consigna §6.2, D9, D14, D15, D21).
+"""Job de Gold: Silver → los cinco marts de §7.3 + anomalías (consigna §6.2, D9, D14, D15, D21, D23–D25).
 
     python -m src.gold.run
 
@@ -7,6 +7,12 @@
 | `gold/org_daily_usage_by_service`  | `usage_date` |
 | `gold/org_service_cost_14d`        | ninguna (262 filas) |
 | `gold/cost_anomaly_mart`           | `usage_date` |
+| `gold/tickets_by_org_date`         | ninguna (< 1.000 filas) |
+| `gold/revenue_by_org_month`        | ninguna (240 filas) |
+| `gold/genai_tokens_by_org_date`    | ninguna (< 3.600 filas) |
+
+Las tablas chicas van en un solo archivo: particionarlas por fecha daría decenas de archivos de
+pocos KB sin ningún beneficio de lectura (D13).
 
 Recalcula todo en cada corrida con overwrite: re-ejecutarlo da el mismo resultado (O6).
 Exporta el reporte de anomalías a `evidence/entrega2/gold/anomalies.md`.
@@ -27,12 +33,23 @@ from src.common.lake import path_stats
 from src.common.logs import setup_logging
 from src.common.run_log import track
 from src.gold.anomalies import cost_anomalies
-from src.gold.marts import org_daily_usage_by_service, org_service_cost_14d, resolve_as_of_date
+from src.gold.marts import (
+    genai_tokens_by_org_date,
+    org_daily_usage_by_service,
+    org_service_cost_14d,
+    resolve_as_of_date,
+    revenue_by_org_month,
+    tickets_by_org_date,
+)
+from src.silver.masters import master_path
 from src.silver.run import features_path
 
 log = logging.getLogger("pipeline")
 
-MARTS = ("org_daily_usage_by_service", "org_service_cost_14d", "cost_anomaly_mart")
+MARTS = (
+    "org_daily_usage_by_service", "org_service_cost_14d", "cost_anomaly_mart",
+    "tickets_by_org_date", "revenue_by_org_month", "genai_tokens_by_org_date",
+)
 
 
 def mart_path(cfg: Config, name: str) -> str:
@@ -60,7 +77,12 @@ def run(cfg: Config, spark: SparkSession | None = None, evidence_dir: Path | Non
         _write(org_daily_usage_by_service(features), mart_path(cfg, MARTS[0]), "usage_date")
         _write(org_service_cost_14d(features, as_of), mart_path(cfg, MARTS[1]), None)
         _write(cost_anomalies(features, threshold), mart_path(cfg, MARTS[2]), "usage_date")
+        _write(genai_tokens_by_org_date(features), mart_path(cfg, "genai_tokens_by_org_date"), None)
         features.unpersist()
+        _write(tickets_by_org_date(spark.read.parquet(master_path(cfg, "support_tickets"))),
+               mart_path(cfg, "tickets_by_org_date"), None)
+        _write(revenue_by_org_month(spark.read.parquet(master_path(cfg, "billing_monthly"))),
+               mart_path(cfg, "revenue_by_org_month"), None)
 
         counts = {m: spark.read.parquet(mart_path(cfg, m)).count() for m in MARTS}
         anomalies = anomaly_report(spark.read.parquet(mart_path(cfg, MARTS[2])))

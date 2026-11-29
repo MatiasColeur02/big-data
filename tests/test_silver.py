@@ -8,6 +8,7 @@ from src.silver import run as silver
 from src.silver.conform_events import conform, enrich
 from src.silver.dims import build_dim_org
 from src.silver.features import daily_features
+from src.silver.masters import build_billing, build_tickets
 
 pytestmark = pytest.mark.spark
 
@@ -85,9 +86,47 @@ def test_silver_completo_sobre_el_dataset_real(spark, cfg):
     assert f["total_cost_usd"] == 147_433.98                                   # ningún costo se pierde
     assert first["unbalanced_dates"] == []                                     # O4: 60 de 60
 
+    m = first["masters"]
+    assert m["billing_monthly"] == {"rows": 240, "flagged_by_rule": {"fx_usd_forced": 160}, "credits_null_as_zero": 137}
+    assert m["support_tickets"] == {"rows": 1000, "flagged_by_rule": {"csat_out_of_range": 40}}
+
     nps = spark.read.parquet(f"{cfg.zone('silver')}/dim_org").filter(F.array_contains("dq_flags", "nps_out_of_range"))
     assert nps.count() == 1                                                    # D7: el 101.0
 
     second = silver.run(cfg, spark)                                            # O6
     assert second["usage_events"] == first["usage_events"]
     assert second["usage_daily_features"] == first["usage_daily_features"]
+    assert second["masters"] == first["masters"]
+
+
+BILLING = ("invoice_id string, org_id string, month date, subtotal double, credits double, taxes double, "
+           "currency string, exchange_rate_to_usd double")
+
+
+def test_billing_convierte_cada_componente_a_usd(spark):
+    m = date(2025, 7, 1)
+    rows = {r.invoice_id: r for r in build_billing(spark.createDataFrame([
+        ("usd", "o1", m, 100.0, None, 21.0, "usd ", 0.97),       # fx forzado a 1, credits nulo = 0
+        ("ars", "o1", m, 100_000.0, 1_000.0, 21_000.0, "ARS", 0.0015),
+        ("nc", "o2", m, -50.0, 0.0, 0.0, "EUR", 1.1),            # nota de crédito, se conserva
+    ], BILLING)).collect()}
+    usd = rows["usd"]
+    assert (usd.currency, usd.exchange_rate_to_usd, usd.subtotal_usd, usd.credits_usd, usd.net_usd) == ("USD", 1.0, 100.0, 0.0, 121.0)
+    ars = rows["ars"]
+    assert (ars.subtotal_usd, ars.credits_usd, ars.taxes_usd, ars.net_usd) == (150.0, 1.5, 31.5, 180.0)
+    assert rows["nc"].is_credit_note and rows["nc"].net_usd == -55.0
+
+
+TICKETS = ("ticket_id string, org_id string, category string, severity string, created_at date, "
+           "resolved_at date, csat double, sla_breached boolean")
+
+
+def test_tickets_abiertos_y_dias_de_resolucion(spark):
+    d = date(2025, 8, 1)
+    rows = {r.ticket_id: r for r in build_tickets(spark.createDataFrame([
+        ("t1", "o1", "Billing ", "CRITICAL", d, date(2025, 8, 4), 7.0, True),
+        ("t2", "o1", "billing", "low", d, None, None, None),
+    ], TICKETS), (1.0, 5.0)).collect()}
+    assert (rows["t1"].severity, rows["t1"].category, rows["t1"].ticket_date) == ("critical", "billing", d)
+    assert (rows["t1"].is_open, rows["t1"].resolution_days, rows["t1"].csat) == (False, 3, None)
+    assert (rows["t2"].is_open, rows["t2"].resolution_days, rows["t2"].sla_breached) == (True, None, False)

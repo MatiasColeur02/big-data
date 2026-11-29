@@ -5,7 +5,7 @@ import pytest
 from pyspark.sql import functions as F
 
 from src.quality import events, sandbox
-from src.quality.rules import apply_billing_rules, apply_event_rules
+from src.quality.rules import apply_billing_rules, apply_event_rules, apply_ticket_rules
 
 pytestmark = pytest.mark.spark
 
@@ -75,6 +75,23 @@ def test_fx_usd_forzado_a_uno(spark):
     assert (out["i1"].exchange_rate_to_usd, out["i1"].exchange_rate_raw, out["i1"].dq_flags) == (1.0, 0.97, ["fx_usd_forced"])
     assert out["i2"].dq_flags == []
     assert out["i3"].exchange_rate_to_usd == 0.0015   # ARS es real, no se toca (D7)
+
+
+def test_credits_nulo_vale_cero_y_conserva_el_original(spark):
+    df = spark.createDataFrame([("i1", "USD", 1.0, None), ("i2", "EUR", 1.1, 5.0)],
+                               "invoice_id string, currency string, exchange_rate_to_usd double, credits double")
+    out = {r.invoice_id: r for r in apply_billing_rules(df).collect()}
+    assert (out["i1"].credits, out["i1"].credits_raw) == (0.0, None)
+    assert (out["i2"].credits, out["i2"].credits_raw) == (5.0, 5.0)
+
+
+def test_csat_fuera_de_rango_se_anula_y_se_marca(spark):
+    df = spark.createDataFrame([("t0", 0.0), ("t1", 1.0), ("t5", 5.0), ("t6", 6.0), ("tn", None)], "ticket_id string, csat double")
+    out = {r.ticket_id: r for r in apply_ticket_rules(df, (1.0, 5.0)).collect()}
+    assert (out["t0"].csat, out["t0"].csat_raw, out["t0"].dq_flags) == (None, 0.0, ["csat_out_of_range"])
+    assert (out["t6"].csat, out["t6"].dq_flags) == (None, ["csat_out_of_range"])
+    assert (out["t1"].csat, out["t5"].csat, out["t1"].dq_flags) == (1.0, 5.0, [])     # bordes incluidos
+    assert (out["tn"].csat, out["tn"].dq_flags) == (None, [])                          # sin respuesta no es error
 
 
 def test_balance_detecta_filas_perdidas(spark):

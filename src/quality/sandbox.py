@@ -6,7 +6,7 @@
 2. Corre el stream (availableNow): el watermark queda en 31/08 − 60 días.
 3. Agrega `fixtures_tardios.jsonl` y vuelve a correr el stream: el archivo nuevo se evalúa contra
    el watermark guardado en el checkpoint.
-4. Corre las reglas de calidad y exporta la evidencia a `evidence/entrega2/quality_sandbox/`.
+4. Corre las reglas de calidad y exporta la evidencia a `evidence/final/quality_sandbox/`.
 
 Cada ejecución borra el sandbox y empieza de cero. El lake principal no se toca.
 """
@@ -27,7 +27,7 @@ log = logging.getLogger("pipeline")
 SANDBOX_ROOT = REPO_ROOT / "data" / "sandbox"
 FIXTURES = REPO_ROOT / "data" / "fixtures"
 REAL_FILES = 5
-EVIDENCE = REPO_ROOT / "evidence" / "entrega2" / "quality_sandbox"
+EVIDENCE = REPO_ROOT / "evidence" / "final" / "quality_sandbox"
 
 
 def sandbox_config(root: Path = SANDBOX_ROOT) -> Config:

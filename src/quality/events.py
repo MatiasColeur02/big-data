@@ -141,7 +141,7 @@ def run(cfg: Config, spark: SparkSession | None = None, evidence_dir: Path | Non
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", help="local | cloud (por defecto PIPELINE_PROFILE o local)")
-    parser.add_argument("--evidence", default="evidence/entrega2/quality", help="carpeta de evidencia (relativa al repo)")
+    parser.add_argument("--evidence", default="evidence/final/quality", help="carpeta de evidencia (relativa al repo)")
     args = parser.parse_args()
     setup_logging()
     run(load_config(args.profile), evidence_dir=REPO_ROOT / args.evidence)

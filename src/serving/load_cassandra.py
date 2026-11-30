@@ -5,8 +5,8 @@
 
 1. Verifica que existan los marts de Gold antes de abrir cualquier conexión.
 2. Aplica `cql/02_tables.cql` con cassandra-driver (idempotente): en Astra no hay cassandra-init.
-3. `org_daily_usage_by_service`: upsert por clave natural `(org_id, usage_date, service)`, sin
-   escribir nulls (no generan tombstones; ver `write`).
+3. Tablas con clave natural (P1, P3, P4, P5): upsert por clave, sin escribir nulls (no generan
+   tombstones; ver `write`).
 4. `org_service_cost_14d`: materializa el Top-N, hace `TRUNCATE` y recién ahí escribe (D14).
    Si el cálculo falla, la tabla queda como estaba.
 5. Verifica `filas en Cassandra == filas en Gold` por tabla, leyendo con el connector.
@@ -57,6 +57,9 @@ class Target:
 TARGETS = (
     Target("org_daily_usage_by_service", "org_daily_usage_by_service", truncate=False),
     Target("org_service_cost_14d", "org_service_cost_14d", truncate=True),
+    Target("tickets_by_severity_date", "tickets_by_severity_date", truncate=False),
+    Target("revenue_by_org_month", "revenue_by_org_month", truncate=False),
+    Target("genai_tokens_by_org_date", "genai_tokens_by_org_date", truncate=False),
 )
 
 
@@ -163,7 +166,7 @@ def run(cfg: Config, spark: SparkSession | None = None, evidence_dir: Path | Non
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", help="local | cloud (por defecto PIPELINE_PROFILE o local)")
-    parser.add_argument("--evidence", default="evidence/entrega2/serving", help="carpeta de evidencia (relativa al repo)")
+    parser.add_argument("--evidence", default="evidence/final/serving", help="carpeta de evidencia (relativa al repo)")
     args = parser.parse_args()
     setup_logging()
     run(load_config(args.profile), evidence_dir=REPO_ROOT / args.evidence)

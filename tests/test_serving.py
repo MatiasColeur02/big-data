@@ -32,11 +32,45 @@ def test_daily_table_matches_gold_mart():
     assert set(table_columns(TABLES)["org_daily_usage_by_service"]) == set(DAILY_COLUMNS) | {"processed_ts"}
 
 
-def test_queries_are_p1_and_p2_without_allow_filtering():
+def test_queries_are_p1_to_p5_without_allow_filtering():
     stmts = statements(QUERIES)
-    assert [s.title.split(" ")[0] for s in stmts] == ["P1", "P2"]
+    assert [s.title.split(" ")[0] for s in stmts] == ["P1", "P2", "P3", "P4", "P5"]
     assert all(s.cql.upper().startswith("SELECT") and "ALLOW FILTERING" not in s.cql.upper() for s in stmts)
-    assert all("WHERE org_id =" in s.cql for s in stmts)   # una sola partición (D8)
+    # Una sola partición por consulta (D8): org_id, salvo P3, que es global por severidad (D27).
+    partition = {"P3": "WHERE severity ="}
+    assert all(partition.get(s.title.split(" ")[0], "WHERE org_id =") in s.cql for s in stmts)
+
+
+def test_only_top_n_is_truncated():
+    # D14: solo el Top-N lleva una métrica en la clave; el resto es upsert puro.
+    assert [t.table for t in load_cassandra.TARGETS if t.truncate] == ["org_service_cost_14d"]
+
+
+@pytest.mark.spark
+def test_every_table_column_exists_in_its_gold_mart(spark, cfg):
+    # Corre los marts nuevos sobre filas mínimas y verifica que cubren el DDL: si alguien renombra una
+    # columna en Gold o en 02_tables.cql, falla acá y no en la carga.
+    from datetime import date
+
+    from src.gold import marts
+
+    d = date(2025, 8, 1)
+    tickets = marts.tickets_by_org_date(spark.createDataFrame(
+        [("o1", d, "critical", True, False, 4.0)],
+        "org_id string, ticket_date date, severity string, sla_breached boolean, is_open boolean, csat double"))
+    built = {
+        "tickets_by_severity_date": marts.tickets_by_severity_date(tickets),
+        "revenue_by_org_month": marts.revenue_by_org_month(spark.createDataFrame(
+            [("o1", d, 1.0, 0.0, 0.2, 1.2, 1.0, "USD", [])],
+            "org_id string, month date, subtotal_usd double, credits_usd double, taxes_usd double, net_usd double, "
+            "exchange_rate_to_usd double, currency string, dq_flags array<string>")),
+        "genai_tokens_by_org_date": marts.genai_tokens_by_org_date(spark.createDataFrame(
+            [("o1", d, "genai", 1.0, 1.0, 10)],
+            "org_id string, usage_date date, service string, daily_cost_usd double, requests double, genai_tokens long")),
+    }
+    columns = table_columns(TABLES)
+    for table, df in built.items():
+        assert set(columns[table]) <= set(df.columns), table
 
 
 def test_missing_gold_fails_before_connecting(cfg):

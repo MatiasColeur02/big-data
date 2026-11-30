@@ -15,7 +15,7 @@ tabla del lake, duplicados y filas en Cassandra) antes de empezar y después de 
 Las fotos de las corridas 1, 2 y 3 tienen que ser idénticas. La foto previa es informativa: puede
 venir de una corrida anterior. Si algo difiere, el proceso termina con código 1.
 
-Escribe `evidence/entrega2/idempotencia/<provider>.md` y `.json`. No toca Landing ni `_metadata/`.
+Escribe `evidence/final/idempotencia/<provider>.md` y `.json`. No toca Landing ni `_metadata/`.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ from src.serving import load_cassandra
 
 log = logging.getLogger("pipeline")
 
-OUT_DIR = REPO_ROOT / "evidence" / "entrega2" / "idempotencia"
+OUT_DIR = REPO_ROOT / "evidence" / "final" / "idempotencia"
 
 # (zona, tabla, columnas que identifican una fila). Duplicados = filas - claves distintas.
 KEYS = (
@@ -47,11 +47,19 @@ KEYS = (
     ("silver", "usage_daily_features", ["org_id", "usage_date", "service"]),
     ("gold", "org_daily_usage_by_service", ["org_id", "usage_date", "service"]),
     ("gold", "org_service_cost_14d", ["org_id", "service"]),
+    ("silver", "billing_monthly", ["invoice_id"]),
+    ("silver", "support_tickets", ["ticket_id"]),
+    ("gold", "tickets_by_severity_date", ["severity", "ticket_date"]),
+    ("gold", "revenue_by_org_month", ["org_id", "month"]),
+    ("gold", "genai_tokens_by_org_date", ["org_id", "usage_date"]),
 )
 # Tablas de Cassandra con la métrica que se suma para detectar valores distintos con el mismo conteo.
 SERVED = (
     ("org_daily_usage_by_service", "daily_cost_usd"),
     ("org_service_cost_14d", "total_cost_usd"),
+    ("tickets_by_severity_date", "tickets"),
+    ("revenue_by_org_month", "net_revenue_usd"),
+    ("genai_tokens_by_org_date", "genai_tokens"),
 )
 
 
@@ -132,7 +140,7 @@ def run(cfg: Config, spark: SparkSession | None = None, out_dir: Path = OUT_DIR)
         verdicts = [
             ("la corrida 2 (sin limpiar) deja las mismas filas que la 1", same_2),
             ("la corrida 3 (reprocesamiento total) deja las mismas filas que la 1", same_3),
-            ("0 claves duplicadas en Bronze, Silver, Gold y en el Top-N", no_dups),
+            ("0 claves duplicadas en Bronze, Silver y Gold, y mismas filas y sumas en las 5 tablas del serving", no_dups),
         ]
         out_dir.mkdir(parents=True, exist_ok=True)
         stem = out_dir / cassandra.provider(cfg)

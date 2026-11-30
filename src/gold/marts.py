@@ -4,7 +4,8 @@
 |-------------------------------|-----------------------------------|-------------------------|-----------------|
 | `org_daily_usage_by_service`  | `org_id, usage_date, service`     | `usage_daily_features`  | P1              |
 | `org_service_cost_14d`        | `org_id, service`                 | `usage_daily_features`  | P2 (Top-N)      |
-| `tickets_by_org_date`         | `org_id, ticket_date, severity`   | `support_tickets`       | P3 (D23)        |
+| `tickets_by_org_date`         | `org_id, ticket_date, severity`   | `support_tickets`       | — (§7.3)        |
+| `tickets_by_severity_date`    | `severity, ticket_date`           | `tickets_by_org_date`   | P3 (D23, D27)   |
 | `revenue_by_org_month`        | `org_id, month`                   | `billing_monthly`       | P4 (D24)        |
 | `genai_tokens_by_org_date`    | `org_id, usage_date`              | `usage_daily_features`  | P5 (D25)        |
 
@@ -67,6 +68,26 @@ def tickets_by_org_date(tickets: DataFrame) -> DataFrame:
             F.count("csat").alias("csat_responses"),
         )
         .withColumn("sla_breach_rate", F.round(F.col("sla_breaches") / F.col("tickets"), 4))
+        .withColumn("processed_ts", F.current_timestamp())
+    )
+
+
+def tickets_by_severity_date(by_org: DataFrame) -> DataFrame:
+    """D27: P3 pide la evolución diaria sin filtrar por organización, así que el serving publica el
+    total por severidad y día. Se suman conteos y se recalculan las tasas (nunca promediar tasas, D23);
+    el CSAT se pondera por la cantidad de respuestas de cada org."""
+    return (
+        by_org.groupBy("severity", "ticket_date").agg(
+            F.sum("tickets").alias("tickets"),
+            F.sum("sla_breaches").alias("sla_breaches"),
+            F.sum("open_tickets").alias("open_tickets"),
+            F.sum("csat_responses").alias("csat_responses"),
+            F.sum(F.col("csat_avg") * F.col("csat_responses")).alias("_csat_total"),
+            F.countDistinct("org_id").alias("orgs"),
+        )
+        .withColumn("sla_breach_rate", F.round(F.col("sla_breaches") / F.col("tickets"), 4))
+        .withColumn("csat_avg", F.round(F.col("_csat_total") / F.col("csat_responses"), 4))
+        .drop("_csat_total")
         .withColumn("processed_ts", F.current_timestamp())
     )
 

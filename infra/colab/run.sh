@@ -3,7 +3,7 @@
 # Se ejecuta dentro de la imagen de infra/colab/Dockerfile; lo lanza `make colab-emu`.
 #
 #   /repo   el repo, montado solo lectura (incluye .env y el bundle, que no salen del contenedor)
-#   /out    evidence/entrega2/cloud/, donde queda el registro de corridas
+#   /out    evidence/final/cloud/, donde queda el registro de corridas
 #
 # Copia el repo a /content/big-data como haría el `git clone` de la celda de setup, instala lo mismo
 # que esa celda y ejecuta el notebook con CLEAN = True. El notebook ejecutado no se guarda: sus
@@ -40,5 +40,5 @@ jupyter nbconvert --to notebook --execute _run.ipynb --output-dir /tmp --output 
 echo "notebook ejecutado sin errores en $(( $(date +%s) - start )) s"
 
 cp "$CLONE/data/datalake/_metadata/runs/runs.jsonl" /out/runs_colab_emulado.jsonl
-cp "$CLONE/evidence/entrega2/serving/queries_astradb.md" /out/queries_colab_emulado.md
-echo "evidencia en evidence/entrega2/cloud/"
+cp "$CLONE/evidence/final/serving/queries_astradb.md" /out/queries_colab_emulado.md
+echo "evidencia en evidence/final/cloud/"

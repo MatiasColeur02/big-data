@@ -16,8 +16,8 @@ notebook solo importa y llama (D17).
 | `bronze_stream`  | `usage_events_stream/*.jsonl` → Bronze con Structured Streaming | `src.ingest.stream_events` |
 | `quality`        | Reglas de eventos → Quarantine + evidencia                    | `src.quality.events`       |
 | `silver`         | Dimensiones, eventos conformados y features diarias           | `src.silver.run`           |
-| `gold`           | Mart diario, Top-N 14 días y anomalías MAD                    | `src.gold.run`             |
-| `serving`        | Gold → Cassandra/AstraDB y consultas P1/P2 + evidencia        | `src.serving.load_cassandra` |
+| `gold`           | Los 5 marts de §7.3 y anomalías MAD                           | `src.gold.run`             |
+| `serving`        | Gold → Cassandra/AstraDB y consultas P1–P5 + evidencia        | `src.serving.load_cassandra` |
 | `sandbox`        | Fixtures de calidad y late data en un lake aparte (opcional)  | `src.quality.sandbox`      |
 
 Todas las etapas comparten una SparkSession. Cada una deja su línea en el registro de corridas
@@ -49,7 +49,7 @@ from src.common.run_log import track
 
 log = logging.getLogger("pipeline")
 
-EVIDENCE = REPO_ROOT / "evidence" / "entrega2"
+EVIDENCE = REPO_ROOT / "evidence" / "final"
 # Zonas que genera el pipeline y que `clean` borra juntas (D13). Landing nunca está acá.
 GENERATED_ZONES = ("bronze", "silver", "gold", "quarantine", "checkpoints")
 # Zonas con tablas Parquet, en el orden en que se promueven los datos.

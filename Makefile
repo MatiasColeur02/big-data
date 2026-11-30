@@ -17,18 +17,18 @@ up:  ## Construye la imagen, levanta Cassandra, aplica el esquema y abre Jupyter
 idempotency:  ## Prueba de idempotencia O6 (3 corridas); PROFILE=cloud para AstraDB
 	$(RUN) python -m src.idempotency
 
-check-astra:  ## Verifica escritura, lectura y TRUNCATE en AstraDB; salida en evidence/entrega2/cloud
-	@mkdir -p evidence/entrega2/cloud
-	set -o pipefail; $(RUN) python infra/check_astra.py | grep -v '^:: loading' | tee evidence/entrega2/cloud/check_astra.txt
+check-astra:  ## Verifica escritura, lectura y TRUNCATE en AstraDB; salida en evidence/final/cloud
+	@mkdir -p evidence/final/cloud
+	set -o pipefail; $(RUN) python infra/check_astra.py | grep -v '^:: loading' | tee evidence/final/cloud/check_astra.txt
 
-colab-emu:  ## Corre 02_pipeline.ipynb en un emulador de Colab (Python 3.12) contra AstraDB; evidencia en evidence/entrega2/cloud (D22)
+colab-emu:  ## Corre 02_pipeline.ipynb en un emulador de Colab (Python 3.12) contra AstraDB; evidencia en evidence/final/cloud (D22)
 	docker build -q -t cloud-analytics-colab-emu infra/colab
 	docker run --rm --env-file .env \
 		-e PIPELINE_PROFILE=cloud -e PYTHONPATH=/content/big-data \
 		-e ASTRA_BUNDLE_PATH=/content/secure-connect-cloud-analytics.zip \
 		-v "$(CURDIR)":/repo:ro \
 		-v "$(CURDIR)/secure-connect-cloud-analytics.zip":/content/secure-connect-cloud-analytics.zip:ro \
-		-v "$(CURDIR)/evidence/entrega2/cloud":/out \
+		-v "$(CURDIR)/evidence/final/cloud":/out \
 		-v colab-emu-ivy:/root/.ivy2 \
 		cloud-analytics-colab-emu bash /repo/infra/colab/run.sh
 
@@ -48,23 +48,23 @@ bronze:  ## Corre Bronze: maestros batch y stream de eventos
 	$(RUN) python -m src.ingest.batch_masters
 	$(RUN) python -m src.ingest.stream_events
 
-quality:  ## Reglas de calidad sobre Bronze y sandbox de fixtures (D20); evidencia en evidence/entrega2/
+quality:  ## Reglas de calidad sobre Bronze y sandbox de fixtures (D20); evidencia en evidence/final/
 	$(RUN) python -m src.quality.events
 	$(RUN) python -m src.quality.sandbox
 
 silver:  ## Corre Silver: dimensiones, calidad, eventos conformados y features diarias
 	$(RUN) python -m src.silver.run
 
-gold:  ## Corre Gold: mart diario, Top-N 14 días y anomalías MAD; evidencia en evidence/entrega2/gold
+gold:  ## Corre Gold: los 5 marts y anomalías MAD; evidencia en evidence/final/gold
 	$(RUN) python -m src.gold.run
 
-serving:  ## Carga Gold en Cassandra (upsert + TRUNCATE del Top-N) y corre P1/P2; evidencia en evidence/entrega2/serving
+serving:  ## Carga Gold en Cassandra (upsert + TRUNCATE del Top-N) y corre P1–P5; evidencia en evidence/final/serving
 	$(RUN) python -m src.serving.load_cassandra
 
-queries:  ## Corre 03_queries.cql con cqlsh y con el driver; salida en evidence/entrega2/serving
-	@mkdir -p evidence/entrega2/serving
+queries:  ## Corre 03_queries.cql con cqlsh y con el driver; salida en evidence/final/serving
+	@mkdir -p evidence/final/serving
 	$(COMPOSE) run --rm --no-deps -T --entrypoint cqlsh cassandra-init cassandra 9042 -f /cql/03_queries.cql \
-		> evidence/entrega2/serving/cqlsh_queries.txt
+		> evidence/final/serving/cqlsh_queries.txt
 	$(RUN) python -m src.serving.queries
 
 shell:  ## Abre una terminal en el contenedor de Spark

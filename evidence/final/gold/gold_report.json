@@ -1,0 +1,36 @@
+{
+  "as_of_date": "2025-08-31",
+  "rows": {
+    "org_daily_usage_by_service": 11050,
+    "org_service_cost_14d": 262,
+    "cost_anomaly_mart": 11050,
+    "tickets_by_org_date": 984,
+    "tickets_by_severity_date": 364,
+    "revenue_by_org_month": 240,
+    "genai_tokens_by_org_date": 848
+  },
+  "files": {
+    "org_daily_usage_by_service": 60,
+    "org_service_cost_14d": 1,
+    "cost_anomaly_mart": 60,
+    "tickets_by_org_date": 1,
+    "tickets_by_severity_date": 1,
+    "revenue_by_org_month": 1,
+    "genai_tokens_by_org_date": 1
+  },
+  "anomalies": {
+    "evaluated": 11050,
+    "anomalies": 134,
+    "anomaly_rate_pct": 1.21,
+    "positive": 124,
+    "negative": 10,
+    "by_method": {
+      "mad": {
+        "groups_days": 11050,
+        "anomalies": 134
+      }
+    },
+    "groups": 262,
+    "groups_with_anomaly": 93
+  }
+}

@@ -8,6 +8,7 @@
 | `gold/org_service_cost_14d`        | ninguna (262 filas) |
 | `gold/cost_anomaly_mart`           | `usage_date` |
 | `gold/tickets_by_org_date`         | ninguna (< 1.000 filas) |
+| `gold/tickets_by_severity_date`    | ninguna (< 500 filas) |
 | `gold/revenue_by_org_month`        | ninguna (240 filas) |
 | `gold/genai_tokens_by_org_date`    | ninguna (< 3.600 filas) |
 
@@ -15,7 +16,7 @@ Las tablas chicas van en un solo archivo: particionarlas por fecha daría decena
 pocos KB sin ningún beneficio de lectura (D13).
 
 Recalcula todo en cada corrida con overwrite: re-ejecutarlo da el mismo resultado (O6).
-Exporta el reporte de anomalías a `evidence/entrega2/gold/anomalies.md`.
+Exporta el reporte de anomalías a `evidence/final/gold/anomalies.md`.
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from src.gold.marts import (
     resolve_as_of_date,
     revenue_by_org_month,
     tickets_by_org_date,
+    tickets_by_severity_date,
 )
 from src.silver.masters import master_path
 from src.silver.run import features_path
@@ -48,7 +50,7 @@ log = logging.getLogger("pipeline")
 
 MARTS = (
     "org_daily_usage_by_service", "org_service_cost_14d", "cost_anomaly_mart",
-    "tickets_by_org_date", "revenue_by_org_month", "genai_tokens_by_org_date",
+    "tickets_by_org_date", "tickets_by_severity_date", "revenue_by_org_month", "genai_tokens_by_org_date",
 )
 
 
@@ -81,6 +83,8 @@ def run(cfg: Config, spark: SparkSession | None = None, evidence_dir: Path | Non
         features.unpersist()
         _write(tickets_by_org_date(spark.read.parquet(master_path(cfg, "support_tickets"))),
                mart_path(cfg, "tickets_by_org_date"), None)
+        _write(tickets_by_severity_date(spark.read.parquet(mart_path(cfg, "tickets_by_org_date"))),
+               mart_path(cfg, "tickets_by_severity_date"), None)
         _write(revenue_by_org_month(spark.read.parquet(master_path(cfg, "billing_monthly"))),
                mart_path(cfg, "revenue_by_org_month"), None)
 
@@ -148,7 +152,7 @@ def export_evidence(report: dict, mart: DataFrame, out_dir: Path, examples: int 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", help="local | cloud (por defecto PIPELINE_PROFILE o local)")
-    parser.add_argument("--evidence", default="evidence/entrega2/gold", help="carpeta de evidencia (relativa al repo)")
+    parser.add_argument("--evidence", default="evidence/final/gold", help="carpeta de evidencia (relativa al repo)")
     args = parser.parse_args()
     setup_logging()
     run(load_config(args.profile), evidence_dir=REPO_ROOT / args.evidence)

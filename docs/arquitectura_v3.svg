@@ -17,7 +17,7 @@
   <rect width="1420" height="620" fill="#ffffff"/>
 
   <!-- ENCABEZADO -->
-  <text x="40" y="42" font-size="20" font-weight="700" fill="#1f2933">Cloud Provider Analytics · Arquitectura final (v3)</text>
+  <text x="40" y="42" font-size="20" font-weight="700" fill="#1f2933">Cloud Provider Analytics · Arquitectura v3</text>
   <text x="40" y="63" font-size="12.5" fill="#647382">Patrón Lambda · PySpark + Structured Streaming + Parquet + Cassandra/AstraDB</text>
   <text x="1380" y="42" font-size="12.5" fill="#8a94a0" text-anchor="end">ITBA · Big Data 2C 2026</text>
   <text x="1380" y="63" font-size="12.5" fill="#8a94a0" text-anchor="end">Entrega final · 07/12/2026</text>
@@ -102,10 +102,11 @@
   <line x1="650" y1="170" x2="808" y2="170" stroke="#dde3ea"/>
   <g font-size="10.5" fill="#3d4b5c">
     <text x="650" y="191">casteo con fallback</text>
-    <text x="650" y="211">normalización de dominios</text>
-    <text x="650" y="231">joins con dimensiones</text>
-    <text x="650" y="251">nulos y outliers</text>
-    <text x="650" y="271">facturación en USD · tickets</text>
+    <text x="650" y="208">normalización de dominios</text>
+    <text x="650" y="225">joins con dimensiones</text>
+    <text x="650" y="242">nulos y outliers</text>
+    <text x="650" y="259">reglas de calidad</text>
+    <text x="650" y="276">facturación en USD · tickets</text>
   </g>
   <line x1="650" y1="288" x2="808" y2="288" stroke="#dde3ea"/>
   <text x="650" y="309" font-size="10.5" font-weight="600" fill="#475569">Métricas derivadas</text>
@@ -129,23 +130,27 @@
   <text x="862" y="141" font-size="13.5" font-weight="700" fill="#8a6d0b">Gold</text>
   <text x="862" y="157" font-size="10" fill="#b39a48">marts de negocio · Parquet</text>
   <line x1="862" y1="170" x2="1010" y2="170" stroke="#eee1b6"/>
-  <text x="862" y="187" font-size="10" font-weight="600" fill="#8a6d0b" letter-spacing="0.5">FINOPS</text>
+  <text x="862" y="186" font-size="10" font-weight="600" fill="#8a6d0b" letter-spacing="0.5">FINOPS</text>
   <g font-size="10" fill="#6b5408">
-    <text x="862" y="203">org_daily_usage_by_service</text>
-    <text x="862" y="217">org_service_cost_14d</text>
-    <text x="862" y="231">cost_anomaly_mart</text>
-    <text x="862" y="245">revenue_by_org_month</text>
+    <text x="862" y="200">org_daily_usage_by_service</text>
+    <text x="862" y="213">org_service_cost_14d</text>
+    <text x="862" y="226">cost_anomaly_mart</text>
+    <text x="862" y="239">revenue_by_org_month</text>
   </g>
-  <text x="862" y="266" font-size="10" font-weight="600" fill="#8a6d0b" letter-spacing="0.5">SOPORTE</text>
+  <text x="862" y="256" font-size="10" font-weight="600" fill="#8a6d0b" letter-spacing="0.5">SOPORTE</text>
   <g font-size="10" fill="#6b5408">
-    <text x="862" y="282">tickets_by_org_date</text>
-    <text x="862" y="296">tickets_by_severity_date</text>
+    <text x="862" y="270">tickets_by_org_date</text>
+    <text x="862" y="283">tickets_by_severity_date</text>
   </g>
-  <text x="862" y="317" font-size="10" font-weight="600" fill="#8a6d0b" letter-spacing="0.5">PRODUCTO</text>
+  <text x="862" y="300" font-size="10" font-weight="600" fill="#8a6d0b" letter-spacing="0.5">PRODUCTO</text>
   <g font-size="10" fill="#6b5408">
-    <text x="862" y="333">genai_tokens_by_org_date</text>
+    <text x="862" y="314">genai_tokens_by_org_date</text>
   </g>
-  <text x="862" y="356" font-size="9.5" fill="#b39a48">grano diario y mensual por org</text>
+  <line x1="862" y1="330" x2="1010" y2="330" stroke="#eee1b6"/>
+  <g font-size="9.5" fill="#b39a48">
+    <text x="862" y="345">7 marts en 3 dominios</text>
+    <text x="862" y="359">grano por día o por mes</text>
+  </g>
 
   <!-- ===== SERVING ===== -->
   <rect x="1050" y="118" width="166" height="250" rx="7" fill="#f5f0fc" stroke="#a78bfa"/>
@@ -159,7 +164,7 @@
   </g>
   <line x1="1064" y1="246" x2="1202" y2="246" stroke="#e3d9f6"/>
   <g font-size="10" fill="#4c2b8f">
-    <text x="1064" y="267">partition: org_id · severity</text>
+    <text x="1064" y="267">partition key: org_id · severity</text>
     <text x="1064" y="284">clustering: fecha / total DESC</text>
     <text x="1064" y="301">carga desde Spark</text>
     <text x="1064" y="318">upsert idempotente</text>

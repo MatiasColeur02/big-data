@@ -538,6 +538,30 @@ abierto (`is_open`, D8) y `resolution_days` queda nulo.
 
 ---
 
+## D27 · P3 se sirve **global por severidad**: `PRIMARY KEY ((severity), ticket_date)`
+
+P3 pide "la evolución de tickets críticos por día", sin una organización. Gold suma
+`tickets_by_org_date` (D23) en `tickets_by_severity_date`, y esa tabla se publica en Cassandra con
+`severity` como partition key y `ticket_date DESC` como clustering. Los últimos 30 días son un slice
+de la partición `critical`, sin `ALLOW FILTERING` (D8).
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **Global, partición `severity`** | Responde la pregunta tal como está escrita, con una sola partición | 4 particiones de distinto tamaño (`low` tiene ~110 días, `critical` ~50). Con este volumen no importa |
+| Por org, `((org_id), ticket_date, severity)` | Consistente con P1, P2, P4 y P5 | Hay 56 críticos en 80 orgs: casi todas las particiones quedan vacías, y la serie global obliga a consultar las 80 |
+
+**Las tasas se recalculan, no se promedian:** `sla_breach_rate = Σ sla_breaches / Σ tickets` y
+`csat_avg` se pondera por `csat_responses`. Promediar las tasas de cada org daría el mismo peso a una
+org con 1 ticket que a una con 10.
+
+La clave no incluye métricas, así que la recarga es un upsert puro (D14).
+
+**Medido:** 364 filas (severidad × día), suma de `tickets` = 1.000. P3 devuelve 15 días con 17 tickets
+críticos entre el 02/08 y el 31/08, ninguno con SLA breach: en todo el dataset hay solo 2 críticos con
+breach (`evidence/profiling_landing.md`).
+
+---
+
 ## Hallazgos del perfilado
 
 47.312 filas, 12,6 MB, 60 días (03/07 → 31/08/2025). Detalle completo en `evidence/profiling_landing.md`.

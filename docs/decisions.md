@@ -1,6 +1,6 @@
 # DECISIONS
 
-**Cloud Provider Analytics · ITBA Big Data 2C 2026** · v1.5 (D13–D22, segunda entrega)
+**Cloud Provider Analytics · ITBA Big Data 2C 2026** · v2.0 (D23–D27, entrega final)
 
 > Cifras verificadas sobre el **dataset completo** (120 partes, 43.200 eventos). Fuente: `evidence/profiling_landing.md`.
 

@@ -357,7 +357,7 @@ El pipeline usa `trigger(availableNow=True)` + `awaitTermination()`: procesa tod
 
 Mantener los micro-lotes importa: así el watermark avanza entre lotes y aparece late data para medir (D6, D20).
 
-`processingTime="10 seconds"` queda para la demo de near real-time (O7): se corre contra el sandbox de D20, se agrega un archivo y se muestra que aparece en Bronze en el micro-lote siguiente.
+`processingTime="10 seconds"` queda para la demo de near real-time (O7), con `make stream-demo` (`infra/stream_demo.py`). El script arranca `stream_events --demo 60` sobre un lake temporal con la carpeta de entrada vacía y publica dos archivos del dataset de a uno: el segundo recién cuando el checkpoint confirma el micro-lote del primero. Así cada llegada queda en su propio micro-lote sin tocar el lake principal. **Medido (entrega final):** 2 micro-lotes y 720 filas en Bronze, sin duplicados ni descartes por watermark. En la corrida del 30/11, desde la publicación hasta el commit pasaron 16,0 s con el primer archivo y 3,6 s con el segundo. Ese tiempo varía entre corridas (otra dio 5,8 s y 7,3 s) porque cada archivo espera hasta 10 s al próximo disparo del trigger y después se procesa su lote. Detalle en [`evidence/final/streaming/`](../evidence/final/streaming/README.md).
 
 **Medido:** la corrida completa procesa 24 lotes con datos en 13 s, y la re-ejecución no lee nada en 4 s. Como la consulta tiene estado, Spark agrega al final un lote **sin datos** que solo avanza el watermark: no se cuenta como lote.
 

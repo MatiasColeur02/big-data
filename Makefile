@@ -6,7 +6,7 @@ COMPOSE = docker compose
 RUN     = $(COMPOSE) run --rm $(if $(PROFILE),-e PIPELINE_PROFILE=$(PROFILE),) spark
 
 .DEFAULT_GOAL := help
-.PHONY: help up down reset check check-astra colab-emu idempotency test pipeline clean bronze quality silver gold serving queries shell cqlsh logs
+.PHONY: help up down reset check check-astra colab-emu idempotency stream-demo test pipeline clean bronze quality silver gold serving queries shell cqlsh logs
 
 help:  ## Lista los comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -16,6 +16,9 @@ up:  ## Construye la imagen, levanta Cassandra, aplica el esquema y abre Jupyter
 
 idempotency:  ## Prueba de idempotencia O6 (3 corridas); PROFILE=cloud para AstraDB
 	$(RUN) python -m src.idempotency
+
+stream-demo:  ## Demo de near real-time (O7, D18): dos llegadas con trigger de 10 s; salida en evidence/final/streaming
+	$(COMPOSE) run --rm --no-deps spark python infra/stream_demo.py
 
 check-astra:  ## Verifica escritura, lectura y TRUNCATE en AstraDB; salida en evidence/final/cloud
 	@mkdir -p evidence/final/cloud

@@ -4,6 +4,7 @@
 
 | Archivo                                                            | Qué es                                                                                                                    |
 |--------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| [`estado_final.md`](estado_final.md)                               | Trazabilidad de la consigna final, evidencias locales y validación cloud                                                  |
 | `arquitectura_v3.svg` · `.png`                                     | **Documentación técnica** · Arquitectura final, con solo lo implementado: los 5 marts y las 5 tablas del serving          |
 | [`diccionario_datos.md`](diccionario_datos.md)                     | **Documentación técnica** · Diccionario de datos: cada tabla del lake y de Cassandra, con columnas, tipos, origen y regla |
 | [`gobierno.md`](gobierno.md)                                       | Gobierno: responsabilidades, calidad, metadatos, linaje, seguridad y observabilidad                                       |

@@ -24,14 +24,15 @@ las zonas que genera el pipeline quedan en `data/datalake/` del repo (ignoradas 
 | Borrar las zonas generadas y los checkpoints juntos (D13) | `make clean` | `docker compose run --rm spark python -m src.pipeline --clean-only` |
 | Cargar Bronze (maestros y stream de eventos) | `make bronze` | `docker compose run --rm spark python -m src.ingest.batch_masters` y luego `... -m src.ingest.stream_events` |
 | Calidad sobre Bronze y sandbox de fixtures (D20) | `make quality` | `docker compose run --rm spark python -m src.quality.events` y luego `... -m src.quality.sandbox` |
-| Silver (dims, calidad, eventos y features) | `make silver` | `docker compose run --rm spark python -m src.silver.run` |
-| Gold (mart diario, Top-N y anomalías) | `make gold` | `docker compose run --rm spark python -m src.gold.run` |
-| Serving: Gold → Cassandra (upsert + `TRUNCATE` del Top-N) y consultas P1/P2 | `make serving` | `docker compose run --rm spark python -m src.serving.load_cassandra` |
-| Consultas P1/P2 con `cqlsh` y con el driver → `evidence/entrega2/serving/` | `make queries` | `docker compose run --rm --no-deps -T --entrypoint cqlsh cassandra-init cassandra 9042 -f /cql/03_queries.cql` |
-| Verificar AstraDB: escritura, lectura, upsert y `TRUNCATE` → `evidence/entrega2/cloud/check_astra.txt` | `make check-astra` | `docker compose run --rm spark python infra/check_astra.py` |
-| Cualquier regla contra AstraDB (perfil cloud, D17) | `make <regla> PROFILE=cloud` | `docker compose run --rm -e PIPELINE_PROFILE=cloud spark <comando>` |
-| Correr `02_pipeline.ipynb` en un emulador de Colab (Python 3.12) contra AstraDB → `evidence/entrega2/cloud/` (D22) | `make colab-emu` | Ver la regla `colab-emu` del `Makefile` |
-| Prueba de idempotencia O6 (3 corridas) → `evidence/entrega2/idempotencia/` | `make idempotency` | `docker compose run --rm spark python -m src.idempotency` |
+| Silver (dimensiones, eventos, features, facturación y tickets) | `make silver` | `docker compose run --rm spark python -m src.silver.run` |
+| Gold (cinco marts requeridos y agregados para P2 y P3) | `make gold` | `docker compose run --rm spark python -m src.gold.run` |
+| Serving de P1–P5 (upserts y recarga del Top-N) | `make serving` | `docker compose run --rm spark python -m src.serving.load_cassandra` |
+| Consultas P1–P5 con `cqlsh` y el driver | `make queries` | `docker compose run --rm --no-deps -T --entrypoint cqlsh cassandra-init cassandra 9042 -f /cql/03_queries.cql` y `docker compose run --rm spark python -m src.serving.queries` |
+| Verificar AstraDB (escritura, lectura, upsert y `TRUNCATE`) | `make check-astra` | `docker compose run --rm spark python infra/check_astra.py` |
+| Cualquier regla contra AstraDB (perfil cloud, D17), con el token y el bundle del [Quickstart cloud](../README.md#perfil-cloud-colab--astradb) | `make <regla> PROFILE=cloud` | `docker compose run --rm --no-deps -e PIPELINE_PROFILE=cloud spark <comando>` |
+| Emular Colab (Python 3.12) contra AstraDB (D22) | `make colab-emu` | Ver la regla `colab-emu` del `Makefile` |
+| Prueba de idempotencia O6 (3 corridas) | `make idempotency` | `docker compose run --rm spark python -m src.idempotency` |
+| Demo de near real-time O7: dos llegadas con trigger de 10 s, en un lake temporal (D18) | `make stream-demo` | `docker compose run --rm --no-deps spark python infra/stream_demo.py` |
 | Terminal en el contenedor de Spark | `make shell` | `docker compose run --rm spark bash` |
 | `cqlsh` contra Cassandra | `make cqlsh` | `docker compose exec cassandra cqlsh` |
 | Ver logs | `make logs` | `docker compose logs -f` |
@@ -40,6 +41,8 @@ las zonas que genera el pipeline quedan en `data/datalake/` del repo (ignoradas 
 
 La primera vez `make up` tarda unos minutos: construye la imagen (~1,1 GB) y Cassandra demora
 ~1 minuto en quedar healthy. Después, `up` tarda segundos.
+
+`make queries` guarda las dos salidas en `evidence/final/serving/`. Con los comandos de la columna Windows, el driver exporta el informe Markdown y `cqlsh` muestra su salida en la terminal. `make idempotency` genera el informe Markdown y su JSON en `evidence/final/idempotencia/`. `make check-astra` y `make colab-emu` escriben en `evidence/final/cloud/`. `make stream-demo` escribe `evidence/final/streaming/demo.json`.
 
 `make check` verifica las versiones de Python, Java y PySpark, la escritura y
 lectura con el connector (dos veces, para comprobar que el upsert no duplica) y `TRUNCATE` con

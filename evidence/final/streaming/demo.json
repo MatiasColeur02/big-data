@@ -1,0 +1,60 @@
+{
+  "command": [
+    "python",
+    "-m",
+    "src.ingest.stream_events",
+    "--profile",
+    "local",
+    "--demo",
+    "60"
+  ],
+  "arrivals": [
+    {
+      "file": "events_part_0000.jsonl",
+      "rows": 360,
+      "published_at_utc": "2026-11-30T23:49:22.874+00:00",
+      "committed_at_utc": "2026-11-30T23:49:38.877+00:00",
+      "batch_id": 0,
+      "seconds_to_commit_observed": 16.0
+    },
+    {
+      "file": "events_part_0001.jsonl",
+      "rows": 360,
+      "published_at_utc": "2026-11-30T23:49:38.898+00:00",
+      "committed_at_utc": "2026-11-30T23:49:42.540+00:00",
+      "batch_id": 1,
+      "seconds_to_commit_observed": 3.64
+    }
+  ],
+  "run": {
+    "job": "bronze_stream",
+    "source_zone": "landing",
+    "target_zone": "bronze",
+    "profile": "local",
+    "run_id": "4d11c1955ee7",
+    "started_at": "2026-11-30T23:49:19+00:00",
+    "duration_s": 65.77,
+    "status": "ok",
+    "error": null,
+    "rows_read": 720,
+    "rows_written": 720,
+    "rows_rejected": 0,
+    "partitions_written": 60,
+    "extra": {
+      "stream": {
+        "batches": 2,
+        "input_rows": 720,
+        "dropped_duplicates": 0,
+        "dropped_by_watermark": 0,
+        "watermark": "2025-07-02T23:51:00.000Z"
+      },
+      "bronze": {
+        "rows": 720,
+        "distinct_event_ids": 720,
+        "dates": 60,
+        "files": 120,
+        "bytes": 608273
+      }
+    }
+  }
+}

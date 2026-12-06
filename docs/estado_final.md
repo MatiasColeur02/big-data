@@ -1,6 +1,6 @@
 # Trazabilidad de la entrega final
 
-**Fecha límite: lunes 07/12/2026 · 21:30 h** · Última revisión: 01/12/2026
+**Fecha límite: lunes 07/12/2026 · 21:30 h** · Última revisión: 06/12/2026
 
 Relación entre lo que pide la consigna para la [evaluación final](Consigna_Proyecto_Integrador_Big_Data_ITBA_2C_2026.md#7-evaluación-final) y el archivo del repositorio que lo cubre.
 
@@ -77,7 +77,7 @@ Cierre del repositorio:
 - [x] Capturas de P3–P5 en la consola de Astra
 - [x] Notebook corrido en Google Colab real contra AstraDB
 - [x] Historial sin credenciales hasta `ddc3859`
-- [ ] Escaneo de credenciales sobre el `main` final
+- [x] Escaneo de credenciales sobre el `main` final (`037a079`)
 - [ ] Tag `v3.0-final`
 
 ---

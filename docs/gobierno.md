@@ -126,7 +126,7 @@ gold/genai_tokens_by_org_date ────── serving ───────�
 
 **Acceso por rol:** el acceso se controla por entorno, no por usuario: en local, Cassandra y Jupyter solo escuchan en `127.0.0.1`; en Astra, el token define los permisos. Para un equipo real, el paso siguiente sería un token de Astra por rol: escritura para el job de serving y solo lectura para quien consulta.
 
-**Revisión del historial:** el 30/11/2026, [Gitleaks](https://github.com/gitleaks/gitleaks) v8.30.1 (`gitleaks git --redact=100 --no-banner --log-opts=--all .`) terminó sin detecciones en dos revisiones: `main` con sus referencias remotas y tags (`d5cfedb`, 47 parches) y el [PR #4](https://github.com/MatiasColeur02/big-data/pull/4) (`6845136`, 51 parches), mergeado en `main` como `ddc3859` sin contenido nuevo. Tampoco aparecieron en ningún commit valores `AstraCS:` ni archivos `.env`, bundles, llaves privadas o JSON de tokens. Se repite antes del tag `v3.0-final`.
+**Revisión del historial:** el 30/11/2026, [Gitleaks](https://github.com/gitleaks/gitleaks) v8.30.1 (`gitleaks git --redact=100 --no-banner --log-opts=--all .`) terminó sin detecciones en dos revisiones: `main` con sus referencias remotas y tags (`d5cfedb`, 47 parches) y el [PR #4](https://github.com/MatiasColeur02/big-data/pull/4) (`6845136`, 51 parches), mergeado en `main` como `ddc3859` sin contenido nuevo. Tampoco aparecieron en ningún commit valores `AstraCS:` ni archivos `.env`, bundles, llaves privadas o JSON de tokens. El 06/12/2026 se repitió sobre `main` en `037a079` (54 commits de todas las ramas y tags) y sobre el árbol de trabajo (`gitleaks dir`), también sin detecciones.
 
 ---
 
